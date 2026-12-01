@@ -1,5 +1,5 @@
 NAME			?= minipg
-VERSION			?= dev
+VERSION			?= 0.4-dev
 HOST_OS			:= $(shell uname -s | tr A-Z a-z | sed 's/darwin/macos/; s/^mingw.*/windows/; s/^msys.*/windows/; s/^cygwin.*/windows/')
 HOST_ARCH		:= $(shell uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
 OS				?= $(HOST_OS)
