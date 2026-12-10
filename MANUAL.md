@@ -409,7 +409,7 @@ Check the new one, then swap the directories. Minor versions (18.4 to 18.5) need
 
 ### What's not in the image
 
-minipg trims what a server doesn't need from the image: LLVM, headers, and documentation. Without LLVM there's no JIT compilation, so minipg starts Postgres with `jit=off`. Extensions that ship in the official alpine image, such as `pgcrypto`, `hstore`, and `pg_trgm`, are available with `CREATE EXTENSION`. Third-party extensions aren't, until custom images arrive (see [Roadmap](#appendix-c-roadmap)).
+minipg trims what a server doesn't need from the image: LLVM, headers, and documentation. Without LLVM there's no JIT compilation, so minipg starts Postgres with `jit=off`. Extensions that ship in the official alpine image, such as `pgcrypto`, `hstore`, and `pg_trgm`, are available with `CREATE EXTENSION`. pgvector (`CREATE EXTENSION vector`) is built into the embedded root from source; other majors downloaded with `fetch` don't have it. Other third-party extensions aren't available, until custom images arrive (see [Roadmap](#appendix-c-roadmap)).
 
 ## 9. Containers and CI
 
