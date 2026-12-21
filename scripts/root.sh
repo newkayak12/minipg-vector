@@ -99,6 +99,30 @@ for layer in $(jq -r '.layers[].digest' "$work/m.json"); do
 done
 fi
 
+# pgvector, built from its pinned source tarball with zig cc against the
+# image's own server headers (still in the tree here; trimmed below), for
+# linux-musl like the image. PGVECTOR=0 skips it.
+PGVECTOR_VERSION=0.8.1
+PGVECTOR_SHA256=a9094dfb85ccdde3cbb295f1086d4c71a20db1d26bf1d6c39f07a7d164033eb4
+if [ "${PGVECTOR:-1}" != 0 ]; then
+	command -v zig >/dev/null || die "needs zig to build pgvector (PGVECTOR=0 builds without it)"
+	case $ARCH in amd64) zarch=x86_64 ;; arm64) zarch=aarch64 ;; *) die "no pgvector for $ARCH" ;; esac
+	echo "root.sh: pgvector $PGVECTOR_VERSION" >&2
+	curl -fsSL -o "$work/pgvector.tgz" "https://github.com/pgvector/pgvector/archive/refs/tags/v$PGVECTOR_VERSION.tar.gz"
+	[ "$( (sha256sum "$work/pgvector.tgz" 2>/dev/null || shasum -a 256 "$work/pgvector.tgz") | cut -d' ' -f1)" = "$PGVECTOR_SHA256" ] ||
+		die "pgvector $PGVECTOR_VERSION tarball doesn't match its sha256"
+	tar -xzf "$work/pgvector.tgz" -C "$work"
+	src=$work/pgvector-$PGVECTOR_VERSION
+	inc=$root/usr/local/include/postgresql/server
+	[ -f "$inc/postgres.h" ] || die "no Postgres server headers in the image"
+	zig cc -target $zarch-linux-musl -shared -fPIC -O2 -fno-strict-aliasing -fwrapv \
+		-ftree-vectorize -fassociative-math -fno-signed-zeros -fno-trapping-math \
+		-I"$inc" -o "$root/usr/local/lib/postgresql/vector.so" "$src"/src/*.c
+	ext=$root/usr/local/share/postgresql/extension
+	cp "$src/vector.control" "$src"/sql/vector--*--*.sql "$ext/"
+	cp "$src/sql/vector.sql" "$ext/vector--$PGVECTOR_VERSION.sql"
+fi
+
 # JIT (LLVM is most of the image), headers and docs aren't needed to serve.
 # Without llvmjit.so, postgres runs with JIT unavailable.
 rm -rf "$root"/usr/lib/libLLVM* \
